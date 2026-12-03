@@ -26,9 +26,7 @@ export class LossModel {
     ) {
 
         const R =
-            this.winding.phaseResistance(
-                current
-            );
+            this.winding.phaseResistance();
 
         return (
             3 *

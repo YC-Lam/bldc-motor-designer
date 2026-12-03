@@ -23,7 +23,7 @@ export class PerformanceModel {
     calculateKV() {
 
         const turns =
-            this.winding.calculateTurnsRequired();
+            this.winding.getTurns();
 
         const flux =
             this.magnetic.calculateFluxPerPole();
