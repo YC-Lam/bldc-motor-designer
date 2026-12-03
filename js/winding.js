@@ -55,8 +55,7 @@ export class WindingDesign {
      * Winding factor
      */
     getWindingFactor() {
-
-        return this.topology.WindingFactor();
+        return this.topology.windingFactor();
     }
 
     /**
