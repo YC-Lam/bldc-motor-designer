@@ -267,36 +267,67 @@
                 </div>
 
                 <div class="mb-2">
-
-                    <label>
-                        Fill Factor
+                    <label for="wireSizingMode">
+                        Wire sizing method
                     </label>
-
-                    <input
-                        id="fillFactor"
-                        class="form-control"
-                        type="number"
-                        min="0.05"
-                        max="1"
-                        step="0.05"
-                        value="0.45">
-
+                    <select
+                        id="wireSizingMode"
+                        class="form-select">
+                        <option value="fill-factor" selected>
+                            Current density and fill factor
+                        </option>
+                        <option value="wire-diameter">
+                            Wire diameter
+                        </option>
+                    </select>
                 </div>
 
-                <div class="mb-3">
+                <div id="fillFactorFields">
+                    <div class="mb-2">
+                        <label for="fillFactor">
+                            Fill Factor
+                        </label>
 
-                    <label>
-                        Current Density (A/mm²)
+                        <input
+                            id="fillFactor"
+                            class="form-control"
+                            type="number"
+                            min="0.05"
+                            max="1"
+                            step="0.05"
+                            value="0.45">
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label for="currentDensity">
+                            Current Density (A/mm²)
+                        </label>
+
+                        <input
+                            id="currentDensity"
+                            class="form-control"
+                            type="number"
+                            min="0.1"
+                            step="0.1"
+                            value="6">
+
+                    </div>
+                </div>
+
+                <div id="wireDiameterFields" class="mb-3 d-none">
+                    <label for="wireDiameter">
+                        Wire Diameter (mm)
                     </label>
-
                     <input
-                        id="currentDensity"
+                        id="wireDiameter"
                         class="form-control"
                         type="number"
-                        min="0.1"
-                        step="0.1"
-                        value="6">
-
+                        min="0.01"
+                        step="0.01"
+                        value="0.8"
+                        disabled>
                 </div>
 
             </div>
@@ -423,6 +454,16 @@
                         <td id="efficiencyResult"></td>
                     </tr>
 
+                    <tr>
+                        <td>Wire Diameter</td>
+                        <td id="wireDiameterResult"></td>
+                    </tr>
+
+                    <tr>
+                        <td>Slot Fill</td>
+                        <td id="slotFillResult"></td>
+                    </tr>
+
                     </tbody>
 
                 </table>
@@ -492,11 +533,17 @@ function calculateMotor() {
         "slots",
         "poles",
         "turns",
-        "fillFactor",
-        "currentDensity",
         "voltage",
         "current"
     ];
+
+    inputIds.push(
+        ...(
+            wireSizingMode.value === "wire-diameter"
+                ? ["wireDiameter"]
+                : ["fillFactor", "currentDensity"]
+        )
+    );
 
     for (
         const id of inputIds
@@ -580,6 +627,14 @@ function calculateMotor() {
                         turns.value
                     ),
 
+                wireSizingMode:
+                    wireSizingMode.value,
+
+                wireDiameter:
+                    Number(
+                        wireDiameter.value
+                    ),
+
                 fillFactor:
                     Number(
                         fillFactor.value
@@ -647,6 +702,12 @@ function calculateMotor() {
             report.operatingPoint
             .efficiency * 100
         ).toFixed(1) + "%";
+
+    wireDiameterResult.textContent =
+        report.winding.wireDiameter.toFixed(2) + " mm";
+
+    slotFillResult.textContent =
+        (report.winding.slotFill * 100).toFixed(1) + "%";
 
     const ts =
         motor.torqueSpeedCurve(
@@ -722,6 +783,34 @@ function calculateMotor() {
 
 window.calculateMotor = calculateMotor;
 
+function updateWireSizingFields() {
+    const usesWireDiameter =
+        wireSizingMode.value === "wire-diameter";
+
+    document
+        .getElementById("fillFactorFields")
+        .classList.toggle(
+            "d-none",
+            usesWireDiameter
+        );
+
+    document
+        .getElementById("wireDiameterFields")
+        .classList.toggle(
+            "d-none",
+            !usesWireDiameter
+        );
+
+    fillFactor.disabled = usesWireDiameter;
+    currentDensity.disabled = usesWireDiameter;
+    wireDiameter.disabled = !usesWireDiameter;
+}
+
+wireSizingMode.addEventListener(
+    "change",
+    updateWireSizingFields
+);
+updateWireSizingFields();
 calculateMotor();
 
 document

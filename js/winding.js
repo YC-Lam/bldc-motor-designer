@@ -27,11 +27,32 @@ export class WindingDesign {
         this.currentDensity =
             options.currentDensity ?? 6;
 
+        this.wireSizingMode =
+            options.wireSizingMode ?? "fill-factor";
+
+        this.wireDiameterMm =
+            options.wireDiameter ?? 0.5;
+
         this.temperature =
             options.temperature ?? 20;
 
         this.fillFactor =
             options.fillFactor ?? 0.45;
+
+        if (
+            !["fill-factor", "wire-diameter"].includes(
+                this.wireSizingMode
+            )
+        ) {
+            throw new RangeError("wireSizingMode must be 'fill-factor' or 'wire-diameter'");
+        }
+
+        if (
+            !Number.isFinite(this.wireDiameterMm) ||
+            this.wireDiameterMm <= 0
+        ) {
+            throw new RangeError("wireDiameter must be a positive finite number");
+        }
     }
 
     /**
@@ -149,9 +170,31 @@ export class WindingDesign {
     }
 
     /**
+     * Selected conductor cross-sectional area in mm²
+     */
+    conductorAreaMm2() {
+        if (
+            this.wireSizingMode === "wire-diameter"
+        ) {
+            return (
+                Math.PI *
+                Math.pow(this.wireDiameterMm / 2, 2)
+            );
+        }
+
+        return this.maxWireArea();
+    }
+
+    /**
      * Recommended wire diameter
      */
     wireDiameter(current) {
+
+        if (
+            this.wireSizingMode === "wire-diameter"
+        ) {
+            return this.wireDiameterMm;
+        }
 
         const area =
             this.requiredCopperArea(
@@ -172,19 +215,15 @@ export class WindingDesign {
      */
     slotFill(current) {
 
-        const wireArea =
-            this.requiredCopperArea(
-                current
-            );
-
-        const copperAreaRequired =
-            wireArea *
-            this.turns;
+        const conductorArea =
+            this.wireSizingMode === "wire-diameter"
+                ? this.conductorAreaMm2()
+                : this.requiredCopperArea(current);
 
         return (
-            copperAreaRequired
-            /
-            this.availableCopperArea()
+            conductorArea *
+            this.turns /
+            this.geometry.estimateSlotArea()
         );
     }
 
@@ -210,7 +249,7 @@ export class WindingDesign {
         ) {
 
             areaMm2 =
-                this.maxWireArea();
+                this.conductorAreaMm2();
         }
 
         const areaM2 =
@@ -253,7 +292,7 @@ export class WindingDesign {
         ) {
 
             areaMm2 =
-                this.maxWireArea();
+                this.conductorAreaMm2();
         }
 
         return (
@@ -364,16 +403,21 @@ export class WindingDesign {
                 current
             );
 
+        const maximumFill =
+            this.wireSizingMode === "wire-diameter"
+                ? 1
+                : this.fillFactor;
+
         return {
 
             valid:
-                fill <= 1,
+                fill <= maximumFill,
 
             slotFill:
                 fill,
 
             overFilled:
-                fill > 1,
+                fill > maximumFill,
 
             turns:
                 this.turns
@@ -404,6 +448,12 @@ export class WindingDesign {
 
             maxWireArea:
                 this.maxWireArea(),
+
+            wireDiameter:
+                this.wireDiameter(current),
+
+            wireSizingMode:
+                this.wireSizingMode,
 
             phaseResistance:
                 this.phaseResistance(),
