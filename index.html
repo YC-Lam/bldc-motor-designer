@@ -502,6 +502,31 @@
 
             </div>
 
+            <div class="col-12">
+
+                <div class="panel">
+
+                    <h5>
+                        Winding Diagram
+                    </h5>
+
+                    <p id="windingDiagramMessage" class="text-muted mb-2">
+                        Diagram follows the selected slot and pole counts.
+                    </p>
+
+                    <iframe
+                        id="windingDiagram"
+                        title="Generated motor winding diagram"
+                        src="./winding-diagram.html"
+                        sandbox="allow-scripts"
+                        loading="lazy"
+                        style="width:100%; height:740px; border:0;">
+                    </iframe>
+
+                </div>
+
+            </div>
+
         </div>
 
     </div>
@@ -513,6 +538,87 @@
 import { Motor } from "./js/motor.js";
 import { Magnets } from "./js/materials.js";
 import { Steels } from "./js/materials.js";
+
+const windingDiagram =
+    document.getElementById("windingDiagram");
+const windingDiagramMessage =
+    document.getElementById("windingDiagramMessage");
+let windingDiagramReady = false;
+let pendingWindingDiagram = null;
+
+window.addEventListener(
+    "message",
+    event => {
+        if (event.source !== windingDiagram.contentWindow) {
+            return;
+        }
+
+        if (event.data?.type === "winding-diagram-error") {
+            windingDiagramMessage.textContent =
+                event.data.message;
+            return;
+        }
+
+        if (event.data?.type !== "winding-diagram-ready") {
+            return;
+        }
+
+        windingDiagramReady = true;
+        if (pendingWindingDiagram !== null) {
+            windingDiagram.contentWindow.postMessage(
+                pendingWindingDiagram,
+                "*"
+            );
+            pendingWindingDiagram = null;
+        }
+    }
+);
+
+function updateWindingDiagram(slots, poles) {
+    if (
+        !Number.isInteger(slots) ||
+        !Number.isInteger(poles) ||
+        slots < 3 ||
+        slots % 3 !== 0 ||
+        poles < 2 ||
+        poles % 2 !== 0 ||
+        slots === poles
+    ) {
+        windingDiagramMessage.textContent =
+            "The winding diagram requires slots divisible by 3, an even pole count, and different slot and pole counts.";
+        const clearMessage = {
+            type: "clear-winding-diagram"
+        };
+        if (!windingDiagramReady) {
+            pendingWindingDiagram = clearMessage;
+        } else {
+            windingDiagram.contentWindow.postMessage(
+                clearMessage,
+                "*"
+            );
+        }
+        return;
+    }
+
+    windingDiagramMessage.textContent =
+        `${slots} slots, ${poles} poles`;
+
+    const message = {
+        type: "draw-winding-diagram",
+        slots,
+        poles
+    };
+
+    if (!windingDiagramReady) {
+        pendingWindingDiagram = message;
+        return;
+    }
+
+    windingDiagram.contentWindow.postMessage(
+        message,
+        "*"
+    );
+}
 
 function calculateMotor() {
     const errorElement =
@@ -565,6 +671,11 @@ function calculateMotor() {
             return;
         }
     }
+
+    updateWindingDiagram(
+        Number(slots.value),
+        Number(poles.value)
+    );
 
     try {
 

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            margin: 0;
+            font-family: system-ui, sans-serif;
+        }
+
+        #jsContainer > ul,
+        #jsContainer form,
+        #jsContainer #info,
+        #jsContainer #Rasten,
+        #jsContainer #nutfacktor,
+        #jsContainer #steps,
+        #jsContainer #Ergebnis,
+        #jsContainer #link_container,
+        #statorCanvas2 {
+            display: none;
+        }
+
+        #canvas_container canvas {
+            display: block;
+            width: min(100%, 700px);
+            height: auto;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <div id="jsContainer"></div>
+    <script src="./js/bewicklungsrechner_xl_script.js"></script>
+    <script>
+        window.addEventListener("message", event => {
+            if (event.source !== window.parent) {
+                return;
+            }
+
+            const data = event.data;
+            if (data?.type === "clear-winding-diagram") {
+                const container =
+                    document.getElementById("canvas_container");
+                if (container) {
+                    container.replaceChildren();
+                }
+                return;
+            }
+
+            if (
+                data?.type !== "draw-winding-diagram" ||
+                !Number.isInteger(data.slots) ||
+                !Number.isInteger(data.poles) ||
+                data.slots < 3 ||
+                data.slots % 3 !== 0 ||
+                data.poles < 2 ||
+                data.poles % 2 !== 0 ||
+                data.slots === data.poles
+            ) {
+                return;
+            }
+
+            try {
+                document.Windungsrechner.Nuten.value =
+                    String(data.slots);
+                document.Windungsrechner.Pole.value =
+                    String(data.poles);
+                window.berechnen();
+            } catch (error) {
+                window.parent.postMessage(
+                    {
+                        type: "winding-diagram-error",
+                        message: error instanceof Error
+                            ? error.message
+                            : "The winding diagram could not be generated."
+                    },
+                    "*"
+                );
+            }
+        });
+
+        window.onDomReady(() => {
+            const windingFactorDisplay =
+                document.createElement("div");
+            windingFactorDisplay.id =
+                "WFschwankung";
+            document
+                .getElementById("nutfacktor")
+                .appendChild(windingFactorDisplay);
+
+            window.parent.postMessage(
+                { type: "winding-diagram-ready" },
+                "*"
+            );
+        });
+    </script>
+</body>
+</html>
