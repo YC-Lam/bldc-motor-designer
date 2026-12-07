@@ -849,11 +849,18 @@ function calculateMotor() {
         }
     );
 
+    const efficiencyMaxCurrent =
+        Math.max(
+            Number(current.value),
+            1
+        );
+
     const eff =
         motor.efficiencyCurve(
             Number(
                 voltage.value
-            )
+            ),
+            efficiencyMaxCurrent
         );
 
     Plotly.newPlot(
@@ -873,7 +880,11 @@ function calculateMotor() {
         {
             xaxis: {
                 title:
-                "Current (A)"
+                "Current (A)",
+                range: [
+                    0,
+                    efficiencyMaxCurrent
+                ]
             },
             yaxis: {
                 title:
