@@ -14,6 +14,30 @@ export class MotorGeometry {
 
         rotorType = "outrunner"
     }) {
+        const values = {
+            statorOD,
+            statorID,
+            stackLength,
+            slots,
+            poles,
+            airGap,
+            magnetThickness
+        };
+
+        for (const [name, value] of Object.entries(values)) {
+            if (!Number.isFinite(value) || value <= 0) {
+                throw new RangeError(`${name} must be a positive finite number`);
+            }
+        }
+
+        if (statorOD <= statorID) {
+            throw new RangeError("statorOD must be greater than statorID");
+        }
+
+        if (!Number.isInteger(slots) || !Number.isInteger(poles)) {
+            throw new RangeError("slots and poles must be integers");
+        }
+
         this.statorOD = statorOD;           // mm
         this.statorID = statorID;           // mm
         this.stackLength = stackLength;     // mm

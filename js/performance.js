@@ -247,11 +247,15 @@ export class PerformanceModel {
             );
 
         const efficiency =
-            outputPower /
-            (
-                outputPower +
-                losses
-            );
+            inputPower > 0
+                ? Math.max(
+                    0,
+                    Math.min(
+                        1,
+                        outputPower / inputPower
+                    )
+                )
+                : 0;
 
         return {
 
@@ -294,6 +298,15 @@ export class PerformanceModel {
                 R
             );
 
+        if (
+            !Number.isFinite(noLoad) ||
+            noLoad <= 0 ||
+            !Number.isFinite(points) ||
+            points < 1
+        ) {
+            return data;
+        }
+
         for (
             let i = 0;
             i <= points;
@@ -334,19 +347,29 @@ export class PerformanceModel {
     ) {
 
         const curve = [];
+        const safePoints =
+            Number.isFinite(points) &&
+            points > 0
+                ? Math.floor(points)
+                : 1;
+        const safeMaxCurrent =
+            Number.isFinite(maxCurrent) &&
+            maxCurrent > 0
+                ? maxCurrent
+                : 0;
 
         for (
             let i = 1;
-            i <= points;
+            i <= safePoints;
             i++
         ) {
 
             const current =
                 (
-                    maxCurrent *
+                    safeMaxCurrent *
                     i
                 ) /
-                points;
+                safePoints;
 
             const point =
                 this.operatingPoint(

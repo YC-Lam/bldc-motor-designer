@@ -94,7 +94,19 @@ export class WindingDesign {
 
         return (
             this.turns *
+            this.turnsPerPhase() *
             this.meanTurnLength()
+        );
+    }
+
+    turnsPerPhase() {
+        const slotsPerPhase =
+            this.geometry.slots /
+            this.topology.phases;
+
+        return Math.max(
+            1,
+            Math.ceil(slotsPerPhase)
         );
     }
 
@@ -220,7 +232,8 @@ export class WindingDesign {
         return (
             this.magnetic
             .calculateInductance(
-                this.turns
+                this.turns *
+                this.turnsPerPhase()
             )
         );
     }

@@ -130,12 +130,18 @@ export class Motor {
      */
     update(config) {
 
-        this.config = {
-
-            ...this.config,
-
-            ...config
-        };
+        this.config = structuredClone({
+            geometry: {
+                ...this.config.geometry,
+                ...(config.geometry ?? {})
+            },
+            magnet: config.magnet ?? this.config.magnet,
+            steel: config.steel ?? this.config.steel,
+            winding: {
+                ...this.config.winding,
+                ...(config.winding ?? {})
+            }
+        });
 
         this.build();
     }

@@ -62,7 +62,7 @@ export class MotorTopology {
 
         const q = this.q;
 
-        if (q <= 0)
+        if (!Number.isFinite(q) || q <= 0)
             return 0;
 
         const alpha =

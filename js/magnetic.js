@@ -54,8 +54,9 @@ export class MagneticCircuit {
             this.calculateAirgapFluxDensity();
 
         const area =
-            this.geometry.airgapAreaPerPole *
+            this.geometry.polePitchLength *
             poleArcRatio *
+            this.geometry.stackLength *
             1e-6;
 
         return Bg * area;
